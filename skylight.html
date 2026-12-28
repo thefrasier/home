@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Skylight setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F6F6F6;color:#1C1F1D;font:17px/1.5 Montserrat,sans-serif}main{max-width:560px;margin:auto;padding:48px 20px}h1{font:400 42px/1.1 "Bodoni Moda",serif;margin:0 0 14px}li{margin:8px 0}button{font:600 17px Montserrat,sans-serif;min-height:56px;width:100%;border:0;border-radius:6px;background:#46564D;color:#fff;cursor:pointer;margin:14px 0}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #5F7488;outline-offset:3px}#s{background:#fff;border:1px solid #D5DAD7;border-radius:6px;padding:16px 18px;overflow-wrap:anywhere}</style></head><body><main>
+<h1>Skylight setup</h1>
+<ol><li>Keep the Skylight plugged into power and into this Mac.</li><li>Click the button. In the box that opens, choose <b>rk3562_15_inch</b> (or whatever is listed) and click <b>Connect</b>.</li><li>Watch the Skylight. If a panel drops down, tap the gear.</li></ol>
+<button id="b">Open the panel on the Skylight</button>
+<p id="s" role="status">Ready. This only presses one keyboard shortcut. It does not change or install anything.</p>
+</main><script>
+const $=i=>document.getElementById(i),say=t=>$('s').textContent=t,wait=n=>new Promise(r=>setTimeout(r,n)),ID=73;
+if(!navigator.usb){say('This browser cannot talk to USB devices. Open this page in Google Chrome on the Mac.');$('b').disabled=true}
+const KB=new Uint8Array('05 01 09 06 a1 01 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 95 01 75 08 81 01 95 06 75 08 15 00 25 65 05 07 19 00 29 65 81 00 c0'.split(' ').map(x=>parseInt(x,16)));
+$('b').onclick=async()=>{let d,step='choosing the Skylight',reg=false;$('b').disabled=true;
+const out=async(request,index,data)=>{const p={requestType:'vendor',recipient:'device',request,value:ID,index};const r=await(data?d.controlTransferOut(p,data):d.controlTransferOut(p));if(r.status!=='ok')throw Error('request '+request+' was refused ('+r.status+')')};
+try{d=await navigator.usb.requestDevice({filters:[{vendorId:0x2207}]});
+step='connecting';say('Connecting…');await d.open();if(d.configuration===null)await d.selectConfiguration(1);
+step='checking keyboard support';const v=await d.controlTransferIn({requestType:'vendor',recipient:'device',request:51,value:0,index:0},2);const ver=v.data?.byteLength===2?v.data.getUint16(0,true):0;if(ver<2)throw Error('keyboard support not found (version '+ver+')');
+step='sending the shortcut';await out(54,KB.length);reg=true;await out(56,0,KB);await wait(1200);await out(57,0,new Uint8Array([8,0,17,0,0,0,0,0]));await wait(120);await out(57,0,new Uint8Array(8));await wait(350);
+say('Sent! Look at the Skylight. If a panel dropped down, tap the gear. If nothing happened, tap the Skylight screen once to wake it and click the button again.')}
+catch(e){say(e.name==='NotFoundError'?'No device was chosen. If the box was empty, the Mac does not see the Skylight yet: check for an "Allow accessory" message on the Mac, or the cable may be charge-only.':'Stopped while '+step+'. Send Claude this message: '+e.name+': '+e.message)}
+finally{try{if(reg)await out(55,0)}catch{}try{await d?.close()}catch{}$('b').disabled=false}};
+</script></body></html>
