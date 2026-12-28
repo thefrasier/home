@@ -5,18 +5,20 @@
 <h1>Skylight setup</h1>
 <ol><li>Keep the Skylight plugged into power and into this Mac.</li><li>Click the button. In the box that opens, choose <b>rk3562_15_inch</b> (or whatever is listed) and click <b>Connect</b>.</li><li>Watch the Skylight. If a panel drops down, tap the gear.</li></ol>
 <button id="b">Open the panel on the Skylight</button>
+<button id="all" style="background:none;color:#1C1F1D;border:1px solid #46564D;margin-top:0">Not listed? Show every USB device</button>
 <p id="s" role="status">Ready. This only presses one keyboard shortcut. It does not change or install anything.</p>
 </main><script>
 const $=i=>document.getElementById(i),say=t=>$('s').textContent=t,wait=n=>new Promise(r=>setTimeout(r,n)),ID=73;
-if(!navigator.usb){say('This browser cannot talk to USB devices. Open this page in Google Chrome on the Mac.');$('b').disabled=true}
+if(!navigator.usb){say('This browser cannot talk to USB devices. Open this page in Google Chrome on the Mac.');$('b').disabled=$('all').disabled=true}
 const KB=new Uint8Array('05 01 09 06 a1 01 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 95 01 75 08 81 01 95 06 75 08 15 00 25 65 05 07 19 00 29 65 81 00 c0'.split(' ').map(x=>parseInt(x,16)));
-$('b').onclick=async()=>{let d,step='choosing the Skylight',reg=false;$('b').disabled=true;
+const go=async filters=>{let d,step='choosing the Skylight',reg=false;$('b').disabled=true;
 const out=async(request,index,data)=>{const p={requestType:'vendor',recipient:'device',request,value:ID,index};const r=await(data?d.controlTransferOut(p,data):d.controlTransferOut(p));if(r.status!=='ok')throw Error('request '+request+' was refused ('+r.status+')')};
-try{d=await navigator.usb.requestDevice({filters:[{vendorId:0x2207}]});
+try{d=await navigator.usb.requestDevice({filters});
 step='connecting';say('Connecting…');await d.open();if(d.configuration===null)await d.selectConfiguration(1);
 step='checking keyboard support';const v=await d.controlTransferIn({requestType:'vendor',recipient:'device',request:51,value:0,index:0},2);const ver=v.data?.byteLength===2?v.data.getUint16(0,true):0;if(ver<2)throw Error('keyboard support not found (version '+ver+')');
 step='sending the shortcut';await out(54,KB.length);reg=true;await out(56,0,KB);await wait(1200);await out(57,0,new Uint8Array([8,0,17,0,0,0,0,0]));await wait(120);await out(57,0,new Uint8Array(8));await wait(350);
 say('Sent! Look at the Skylight. If a panel dropped down, tap the gear. If nothing happened, tap the Skylight screen once to wake it and click the button again.')}
-catch(e){say(e.name==='NotFoundError'?'No device was chosen. If the box was empty, the Mac does not see the Skylight yet: check for an "Allow accessory" message on the Mac, or the cable may be charge-only.':'Stopped while '+step+'. Send Claude this message: '+e.name+': '+e.message)}
+catch(e){say(e.name==='NotFoundError'?'No device was chosen. If the box was empty, the Mac does not see the Skylight yet: check for an "Allow accessory" message on the Mac, or the cable may be charge-only.':'Stopped while '+step+'. Send Claude this message: '+(d?'['+(d.productName||'no name')+' '+d.vendorId.toString(16)+':'+d.productId.toString(16)+'] ':'')+e.name+': '+e.message)}
 finally{try{if(reg)await out(55,0)}catch{}try{await d?.close()}catch{}$('b').disabled=false}};
+$('b').onclick=()=>go([{vendorId:0x2207}]);$('all').onclick=()=>go([]);
 </script></body></html>
