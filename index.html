@@ -10,6 +10,8 @@ const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>
 const [h,mode]=location.hash.slice(1).split('.'),ok=/^AKfycb[\w-]{40,100}$/;
 if(ok.test(h))set('app',h);
 const app=ok.test(h)?h:get('app'),wall=mode==='wall',slot=wall?'key-wall':'key';
+// Computers only: tells Chrome the icon fills its whole tile, so there is no white edge. Phones and the kitchen screen skip this, because it would drop the address after the #.
+if(/Macintosh|Windows/.test(navigator.userAgent)&&!navigator.maxTouchPoints&&!wall){const l=document.createElement('link');l.rel='manifest';l.href='app.webmanifest';document.head.append(l)}
 let f;
 function show(){f?.remove();f=document.createElement('iframe');f.title='The Frasier';const k=get(slot);
 f.src='https://script.google.com/macros/s/'+app+'/exec?s=1'+(wall?'&v=wall':'')+(k?'&k='+encodeURIComponent(k):'');document.body.append(f)}
