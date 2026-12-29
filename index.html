@@ -13,6 +13,8 @@ const app=ok.test(h)?h:get('app'),wall=mode==='wall',slot=wall?'key-wall':'key';
 let f;
 function show(){f?.remove();f=document.createElement('iframe');f.title='Home Hub';const k=get(slot);
 f.src='https://script.google.com/macros/s/'+app+'/exec?s=1'+(wall?'&v=wall':'')+(k?'&k='+encodeURIComponent(k):'');document.body.append(f)}
+// The kitchen screen starts fresh every night so it always has the newest version.
+if(wall)setInterval(()=>{const d=new Date();if(d.getHours()===3&&d.getMinutes()===20&&navigator.onLine)location.reload()},6e4);
 if(app)show();else document.getElementById('m').textContent='Please open the full link that Katie sent you.';
 addEventListener('message',e=>{if(/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)&&/^[0-9a-f]{64}$/.test(e.data?.hubKey||'')){set(slot,e.data.hubKey);show()}});
 </script></body></html>
