@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Home Hub</title>
+<html lang="en"><head><meta charset="utf-8"><title>The Frasier</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Home Hub"><meta name="theme-color" content="#F6F6F6">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Frasier"><meta name="theme-color" content="#F6F6F6">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <style>html,body{margin:0;height:100%;background:#F6F6F6;color:#1C1F1D;font:16px/1.5 system-ui,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}p{padding:80px 24px;text-align:center}</style></head><body><p id="m">One moment…</p>
 <script>
@@ -11,7 +11,7 @@ const [h,mode]=location.hash.slice(1).split('.'),ok=/^AKfycb[\w-]{40,100}$/;
 if(ok.test(h))set('app',h);
 const app=ok.test(h)?h:get('app'),wall=mode==='wall',slot=wall?'key-wall':'key';
 let f;
-function show(){f?.remove();f=document.createElement('iframe');f.title='Home Hub';const k=get(slot);
+function show(){f?.remove();f=document.createElement('iframe');f.title='The Frasier';const k=get(slot);
 f.src='https://script.google.com/macros/s/'+app+'/exec?s=1'+(wall?'&v=wall':'')+(k?'&k='+encodeURIComponent(k):'');document.body.append(f)}
 // The kitchen screen starts fresh every night so it always has the newest version.
 if(wall)setInterval(()=>{const d=new Date();if(d.getHours()===3&&d.getMinutes()===20&&navigator.onLine)location.reload()},6e4);
