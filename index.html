@@ -6,10 +6,10 @@
 <style>html,body{margin:0;height:100%;background:#F6F6F6;color:#1C1F1D;font:16px/1.5 system-ui,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}p{padding:80px 24px;text-align:center}#ask{--c:#46564D;position:fixed;inset:0;background:#1c1f1d99;display:flex;align-items:flex-end;justify-content:center;z-index:9}#ask>div{box-sizing:border-box;width:100%;max-width:460px;background:#fff;border-radius:22px 22px 0 0;padding:26px 24px calc(22px + env(safe-area-inset-bottom))}#ask h2{margin:0;font-size:21px;color:var(--c)}#ask p{padding:8px 0 18px;text-align:left}#ask button{display:block;width:100%;min-height:52px;border:0;border-radius:8px;font:600 16px system-ui,sans-serif;background:none;color:var(--c)}#ask #yes{background:var(--c);color:#fff}@media(min-width:700px){#ask{align-items:center}#ask>div{border-radius:22px}}</style></head><body><p id="m">One moment…</p>
 <script>
 // The app's address is never in this file. It arrives after the # in the family's link and stays on their phone.
-const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},drop=k=>{try{localStorage.removeItem(k)}catch{}};
 const [h,mode]=location.hash.slice(1).split('.'),ok=/^AKfycb[\w-]{40,100}$/;
 if(ok.test(h))set('app',h);
-const app=ok.test(h)?h:get('app'),wall=mode==='wall',slot=wall?'key-wall':'key';
+const app=ok.test(h)?h:get('app'),wall=mode==='wall',slot=wall?'key-wall':'key',kept=wall?'snap-wall':'snap';
 // Computers only: tells Chrome the icon fills its whole tile, so there is no white edge. Phones and the kitchen screen skip this, because it would drop the address after the #.
 if(/Macintosh|Windows/.test(navigator.userAgent)&&!navigator.maxTouchPoints&&!wall){const l=document.createElement('link');l.rel='manifest';l.href='app.webmanifest';document.head.append(l)}
 let f;
@@ -32,5 +32,10 @@ d.querySelector('#yes').onclick=e=>{e.target.disabled=true;e.target.textContent=
 addEventListener('message',async e=>{const m=APP.test(e.origin)&&!wall&&e.data?.push;if(!m)return;const back=s=>e.source.postMessage({pushState:s},e.origin);
 if(m==='state')back(await pushState());if(m==='ask')pushAsk(String(e.data.key),String(e.data.color),back);if(m==='off'){const b=await(await reg)?.pushManager.getSubscription();if(b)await b.unsubscribe();back(await pushState())}});
 if(app)show();else document.getElementById('m').textContent='Please open the full link that Katie sent you.';
-addEventListener('message',e=>{if(/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)&&/^[0-9a-f]{64}$/.test(e.data?.hubKey||'')){set(slot,e.data.hubKey);show()}});
+addEventListener('message',e=>{if(/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)&&/^[0-9a-f]{64}$/.test(e.data?.hubKey||'')){if(get(slot)!==e.data.hubKey)drop(kept);set(slot,e.data.hubKey);show()}});
+// The last home screen, kept on this phone so the next open shows it right away. Only the app inside this page's own frame can read or change it, and signing out clears it. No Money or Fitness here.
+const ours=w=>{try{while(w&&w!==f?.contentWindow&&w!==w.parent)w=w.parent;return!!w&&w===f?.contentWindow}catch{return false}};
+addEventListener('message',e=>{if(!APP.test(e.origin)||!e.data||typeof e.data!=='object'||!('snap'in e.data)||!ours(e.source))return;const m=e.data.snap;
+if(m==='get'){let d=null;try{d=JSON.parse(get(kept))}catch{}if(d)e.source.postMessage({snap:d},e.origin)}
+else if(m&&m.d)set(kept,JSON.stringify(m));else if(m===null)drop(kept)});
 </script></body></html>
